@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Tra Sức Khỏe - BMI & Cân Nặng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes catRun {
+            0% { left: -60px; bottom: 0; transform: scaleX(1); }
+            25% { left: 25%; bottom: 20px; }
+            50% { left: 50%; bottom: 0; transform: scaleX(1); }
+            51% { transform: scaleX(-1); }
+            75% { left: 25%; bottom: 20px; }
+            99% { transform: scaleX(-1); }
+            100% { left: -60px; bottom: 0; transform: scaleX(1); }
+        }
+        
+        .running-cat {
+            position: fixed;
+            bottom: 0;
+            left: -60px;
+            width: 60px;
+            height: 60px;
+            animation: catRun 15s linear infinite;
+            z-index: 1000;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .health-meter {
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #e5e7eb;
+        }
+        
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .8; }
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg">
+    <!-- Running Cat -->
+    <div class="running-cat">
+        <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="15" cy="20" r="2" fill="#333"/>
+            <circle cx="25" cy="20" r="2" fill="#333"/>
+            <path d="M12 25 Q20 30 28 25" stroke="#333" stroke-width="1.5" fill="none"/>
+            <ellipse cx="20" cy="35" rx="12" ry="10" fill="#f97316"/>
+            <path d="M8 30 L8 20 M12 28 L12 18 M28 28 L28 18 M32 30 L32 20" stroke="#f97316" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15 40 Q20 45 25 40" stroke="#333" stroke-width="1.5" fill="none"/>
+            <path d="M8 38 L12 35 L8 32 M32 38 L28 35 L32 32" stroke="#f97316" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8 text-white">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 pulse">🏥 Kiểm Tra Sức Khỏe</h1>
+            <p class="text-xl opacity-90">Phân tích BMI & Đề xuất cân nặng lý tưởng</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
+            <!-- Input Form -->
+            <div id="inputForm">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Nhập Thông Tin Cứng</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">Giới tính</label>
+                        <div class="flex space-x-4">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="male" class="mr-2" checked>
+                                <span class="text-gray-700">👨 Nam</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="gender" value="female" class="mr-2">
+                                <span class="text-gray-700">👩 Nữ</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">Tuổi</label>
+                        <input type="number" id="age" placeholder="Nhập tuổi" 
+                               class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">Cân nặng (kg)</label>
+                        <input type="number" id="weight" placeholder="Nhập cân nặng" step="0.1"
+                               class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">Chiều cao (cm)</label>
+                        <input type="number" id="height" placeholder="Nhập chiều cao" step="0.1"
+                               class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                </div>
+                
+                <button onclick="calculateHealth()" 
+                        class="w-full mt-8 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-4 px-6 rounded-lg hover:from-purple-700 hover:to-pink-700 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                    🔍 Phân Tích Sức Khỏe
+                </button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results" class="hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">📊 Kết Quả Phân Tích</h2>
+                
+                <div class="grid md:grid-cols-2 gap-6 mb-6">
+                    <!-- Current Status -->
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-xl border-2 border-blue-200">
+                        <h3 class="text-lg font-bold text-blue-800 mb-4">🎯 Trạng Thái Hiện Tại</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">Cân nặng:</span>
+                                <span id="currentWeight" class="font-bold text-blue-600"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">BMI:</span>
+                                <span id="bmiValue" class="font-bold text-blue-600"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">Phân loại:</span>
+                                <span id="bmiCategory" class="font-bold"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recommended -->
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-xl border-2 border-green-200">
+                        <h3 class="text-lg font-bold text-green-800 mb-4">✨ Đề Xuất Lý Tưởng</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">Cân nặng mục tiêu:</span>
+                                <span id="targetWeight" class="font-bold text-green-600"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">Cần giảm:</span>
+                                <span id="weightToLose" class="font-bold text-green-600"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-700">BMI lý tưởng:</span>
+                                <span class="font-bold text-green-600">22.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- BMI Meter -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3">📈 Thang Đo BMI</h3>
+                    <div class="health-meter relative">
+                        <div class="absolute inset-0 bg-gradient-to-r from-blue-400 via-green-400 via-yellow-400 to-red-400"></div>
+                        <div id="bmiPointer" class="absolute top-0 w-1 h-full bg-gray-800 transition-all duration-500"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>Thiếu cân</span>
+                        <span>Bình thường</span>
+                        <span>Thừa cân</span>
+                        <span>Béo phì</span>
+                    </div>
+                </div>
+                
+                <!-- Health Advice -->
+                <div id="healthAdvice" class="bg-gradient-to-r from-purple-50 to-pink-50 p-6 rounded-xl border-2 border-purple-200 mb-6">
+                    <h3 class="text-lg font-bold text-purple-800 mb-3">💡 Lợi Khuyên Sức Khỏe</h3>
+                    <div id="adviceContent" class="text-gray-700"></div>
+                </div>
+                
+                <!-- New Calculation Button -->
+                <button onclick="resetForm()" 
+                        class="w-full bg-gradient-to-r from-gray-600 to-gray-700 text-white font-bold py-3 px-6 rounded-lg hover:from-gray-700 hover:to-gray-800 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                    🔄 Tính Toán Mới
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateHealth() {
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+            const age = parseFloat(document.getElementById('age').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const height = parseFloat(document.getElementById('height').value);
+            
+            // Validation
+            if (!age || !weight || !height) {
+                alert('Vui lòng nhập đầy đủ thông tin!');
+                return;
+            }
+            
+            if (age < 1 || age > 120) {
+                alert('Vui lòng nhập tuổi hợp lệ (1-120)!');
+                return;
+            }
+            
+            if (weight < 20 || weight > 300) {
+                alert('Vui lòng nhập cân nặng hợp lệ (20-300kg)!');
+                return;
+            }
+            
+            if (height < 50 || height > 250) {
+                alert('Vui lòng nhập chiều cao hợp lệ (50-250cm)!');
+                return;
+            }
+            
+            // Calculate BMI
+            const heightInMeters = height / 100;
+            const bmi = weight / (heightInMeters * heightInMeters);
+            
+            // Calculate ideal weight (BMI = 22)
+            const idealWeight = 22 * (heightInMeters * heightInMeters);
+            const weightDiff = weight - idealWeight;
+            
+            // Determine BMI category
+            let category, categoryColor, advice;
+            
+            if (bmi < 18.5) {
+                category = 'Thiếu cân';
+                categoryColor = 'text-blue-600';
+                advice = `
+                    <p>• Bạn cần tăng cân để đạt mức khỏe mạnh. Hãy ăn nhiều protein và carbs lành mạnh.</p>
+                    <p>• Tập thể dục nhẹ nhàng để tăng cơ bắp thay vì chỉ tăng mỡ.</p>
+                    <p>• Nếu bạn ăn nhiều nhưng không tăng cân, hãy đi khám bác sĩ.</p>
+                `;
+            } else if (bmi < 23) {
+                category = 'Bình thường';
+                categoryColor = 'text-green-600';
+                advice = `
+                    <p>• Chúc mừng! Bạn có chỉ số BMI trong khoảng lý tưởng.</p>
+                    <p>• Hãy duy trì chế độ ăn uống cân bằng và tập thể dục đều đặn.</p>
+                    <p>• Tiếp tục theo dõi cân nặng để duy trì sức khỏe tốt.</p>
+                `;
+            } else if (bmi < 25) {
+                category = 'Thừa cân';
+                categoryColor = 'text-yellow-600';
+                advice = `
+                    <p>• Bạn cần giảm ${Math.abs(weightDiff).toFixed(1)}kg để đạt cân nặng lý tưởng.</p>
+                    <p>• Giảm 500-700 calo mỗi ngày qua chế độ ăn và tập luyện.</p>
+                    <p>• Tập cardio 30 phút mỗi ngày và tập tạ 2-3 lần/tuần.</p>
+                `;
+            } else {
+                category = 'Béo phì';
+                categoryColor = 'text-red-600';
+                advice = `
+                    <p>• Bạn cần giảm ${Math.abs(weightDiff).toFixed(1)}kg để đạt cân nặng lý tưởng.</p>
+                    <p>• Hãy tham khảo bác sĩ để có kế hoạch giảm cân an toàn.</p>
+                    <p>• Bắt đầu với đi bộ 30 phút/ngày và thay đổi chế độ ăn từ từ.</p>
+                    <p>• Tránh đồ ăn nhanh, đồ ngọt và nước có ga.</p>
+                `;
+            }
+            
+            // Update UI
+            document.getElementById('currentWeight').textContent = `${weight.toFixed(1)} kg`;
+            document.getElementById('bmiValue').textContent = bmi.toFixed(1);
+            document.getElementById('bmiCategory').textContent = category;
+            document.getElementById('bmiCategory').className = `font-bold ${categoryColor}`;
+            
+            document.getElementById('targetWeight').textContent = `${idealWeight.toFixed(1)} kg`;
+            document.getElementById('weightToLose').textContent = weightDiff > 0 ? 
+                `-${Math.abs(weightDiff).toFixed(1)} kg` : 
+                `+${Math.abs(weightDiff).toFixed(1)} kg`;
+            
+            // Update BMI pointer position
+            const bmiPosition = Math.min(Math.max(bmi / 40 * 100, 0), 100);
+            document.getElementById('bmiPointer').style.left = `${bmiPosition}%`;
+            
+            // Update advice
+            document.getElementById('adviceContent').innerHTML = advice;
+            
+            // Show results
+            document.getElementById('inputForm').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+        }
+        
+        function resetForm() {
+            document.getElementById('inputForm').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('age').value = '';
+            document.getElementById('weight').value = '';
+            document.getElementById('height').value = '';
+            document.querySelector('input[name="gender"][value="male"]').checked = true;
+        }
+        
+        // Enter key support
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !document.getElementById('results').classList.contains('hidden')) {
+                calculateHealth();
+            }
+        });
+    </script>
+</body>
+</html>
